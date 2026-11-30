@@ -2329,12 +2329,18 @@
                 font-family: 'TH Sarabun PSK', sans-serif;
                 font-size: 16pt;
                 color: #000;
-                line-height: 1.2;
+                line-height: 1.15;
                 margin: 0;
-                padding: 10mm 15mm;
+                padding: 0 12px;
                 background: #fff;
               }
-              @page { size: A4; margin: 15mm; }
+              .pea-document {
+                max-width: 750px !important;
+                margin: 0 auto !important;
+                padding: 0 12px !important;
+                box-sizing: border-box !important;
+              }
+              @page { size: A4; margin: 12mm 14mm; }
               img { max-width: 100%; height: auto; }
             </style>
           </head>
@@ -2369,16 +2375,23 @@
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = sourceHtml;
 
+        const docWrapper = tempDiv.querySelector('.pea-document');
+        if (docWrapper) {
+          docWrapper.style.maxWidth = '100%';
+          docWrapper.style.margin = '0';
+          docWrapper.style.padding = currentWizardStep === 2 ? '2.2cm 0 0 0' : '0';
+        }
+
         const logoBase64 = await getLogoBase64ForWord();
         const img = tempDiv.querySelector('img');
         if (img) {
           if (logoBase64) img.src = logoBase64;
-          img.setAttribute('width', '132');
-          img.setAttribute('height', '99');
-          img.style.width = '99pt';
-          img.style.height = '74pt';
-          img.style.maxWidth = '99pt';
-          img.style.maxHeight = '74pt';
+          img.setAttribute('width', '104');
+          img.setAttribute('height', '78');
+          img.style.width = '78pt';
+          img.style.height = '58.5pt';
+          img.style.maxWidth = '78pt';
+          img.style.maxHeight = '58.5pt';
         }
 
         const stepNames = {
@@ -2408,7 +2421,7 @@
             <style>
               @page WordSection1 {
                 size: 21.0cm 29.7cm;
-                margin: 1.5cm 1.5cm 1.5cm 1.5cm;
+                margin: 1.2cm 1.4cm 1.2cm 1.4cm;
                 mso-header-margin: 1.0cm;
                 mso-footer-margin: 1.0cm;
                 mso-paper-source: 0;
@@ -2436,10 +2449,10 @@
               }
               img {
                 display: block !important;
-                width: 99pt !important;
-                height: 74pt !important;
-                max-width: 99pt !important;
-                max-height: 74pt !important;
+                width: 78pt !important;
+                height: 58.5pt !important;
+                max-width: 78pt !important;
+                max-height: 58.5pt !important;
               }
             </style>
           </head>
