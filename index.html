@@ -540,9 +540,14 @@
           <button onclick="closePreviewModal()" class="px-4 py-2 bg-slate-500 hover:bg-slate-600 text-white font-semibold rounded-xl text-xs transition">
             <i class="fa-solid fa-arrow-left mr-1"></i> กลับไปแก้ไขข้อมูล
           </button>
-          <button onclick="printFromPreview()" class="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-sm transition shadow flex items-center gap-2">
-            <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF หน้านี้
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="downloadOver10kWordReport()" class="px-4 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl text-sm transition shadow flex items-center gap-2">
+              <i class="fa-solid fa-file-word"></i> ดาวน์โหลด Word (.doc)
+            </button>
+            <button onclick="printFromPreview()" class="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-sm transition shadow flex items-center gap-2">
+              <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF หน้านี้
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2345,6 +2350,124 @@
         </html>
       `);
       printWindow.document.close();
+    }
+
+    async function downloadOver10kWordReport() {
+      try {
+        prepareOver10kWizardData();
+
+        const previewEl = document.getElementById('previewContainerContent');
+        const sourceHtml = (previewEl && previewEl.innerHTML.trim())
+          ? previewEl.innerHTML
+          : (document.getElementById(`over10kFormArea${currentWizardStep}`)?.innerHTML || '');
+
+        if (!sourceHtml) {
+          alert("ไม่พบเนื้อหาฟอร์มสำหรับส่งออกเป็นไฟล์ Word");
+          return;
+        }
+
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = sourceHtml;
+
+        const logoBase64 = await getLogoBase64ForWord();
+        const img = tempDiv.querySelector('img');
+        if (img) {
+          if (logoBase64) img.src = logoBase64;
+          img.setAttribute('width', '132');
+          img.setAttribute('height', '99');
+          img.style.width = '99pt';
+          img.style.height = '74pt';
+          img.style.maxWidth = '99pt';
+          img.style.maxHeight = '74pt';
+        }
+
+        const stepNames = {
+          1: "รายงานขอซื้อ_เฉพาะเจาะจง",
+          2: "หนังสือเชิญชวนเสนอราคา",
+          3: "บันทึกผลการพิจารณาและขออนุมัติ",
+          4: "บันทึกผลการตรวจรับงานจัดซื้อ"
+        };
+        const docTitle = stepNames[currentWizardStep] || `ฟอร์มเกิน10000_ขั้นตอนที่${currentWizardStep}`;
+
+        const header = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                xmlns:w='urn:schemas-microsoft-com:office:word'
+                xmlns='http://www.w3.org/TR/REC-html40'>
+          <head>
+            <meta charset='utf-8'>
+            <title>${docTitle}</title>
+            <!--[if gte mso 9]>
+            <xml>
+              <w:WordDocument>
+                <w:View>Print</w:View>
+                <w:Zoom>100</w:Zoom>
+                <w:DoNotOptimizeForBrowser/>
+              </w:WordDocument>
+            </xml>
+            <![endif]-->
+            <style>
+              @page WordSection1 {
+                size: 21.0cm 29.7cm;
+                margin: 1.5cm 1.5cm 1.5cm 1.5cm;
+                mso-header-margin: 1.0cm;
+                mso-footer-margin: 1.0cm;
+                mso-paper-source: 0;
+              }
+              div.WordSection1 {
+                page: WordSection1;
+              }
+              body, table, td, th, p, span, div {
+                font-family: 'TH Sarabun PSK', 'TH SarabunIT๙', sans-serif !important;
+                font-size: 16pt !important;
+                line-height: 1.15;
+                color: #000000;
+              }
+              table {
+                border-collapse: collapse;
+                mso-table-lspace: 0pt;
+                mso-table-rspace: 0pt;
+              }
+              td, th {
+                vertical-align: top;
+              }
+              p {
+                margin-top: 0pt;
+                margin-bottom: 4pt;
+              }
+              img {
+                display: block !important;
+                width: 99pt !important;
+                height: 74pt !important;
+                max-width: 99pt !important;
+                max-height: 74pt !important;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="WordSection1">
+        `;
+        const footer = `</div></body></html>`;
+        const sourceHTML = header + tempDiv.innerHTML + footer;
+
+        const selectedMonthEl = document.getElementById('adminMonthFilter');
+        const selectedMonth = selectedMonthEl ? selectedMonthEl.value : 'ALL';
+        const monthSuffix = (selectedMonth && selectedMonth !== 'ALL')
+          ? `_${selectedMonth.replace(/\s+/g, '')}`
+          : '';
+
+        const blob = new Blob(['\ufeff', sourceHTML], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${docTitle}${monthSuffix}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error(err);
+        alert("เกิดข้อผิดพลาดในการสร้างไฟล์ Word: " + err.message);
+      }
     }
   </script>
 </body>
