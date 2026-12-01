@@ -328,8 +328,16 @@
         </div>
 
         <div class="p-4 bg-slate-100 border-t flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div id="amountWarning" class="text-xs font-bold text-amber-700 flex items-center">
-            <i class="fa-solid fa-circle-info mr-1"></i> วงเงินไม่เกิน 10,000 บาท (ออกรายงานขอความเห็นชอบได้)
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="amountWarning" class="text-xs font-bold text-amber-700 flex items-center mr-2">
+              <i class="fa-solid fa-circle-info mr-1"></i> วงเงินไม่เกิน 10,000 บาท (ออกรายงานขอความเห็นชอบได้)
+            </div>
+            <button type="button" onclick="openDraftListModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold rounded-xl text-xs transition shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-folder-open"></i> เปิดร่างที่บันทึกไว้
+            </button>
+            <button type="button" onclick="saveCompareDraftToSheet()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-xs transition shadow-sm flex items-center gap-1">
+              <i class="fa-solid fa-floppy-disk"></i> บันทึกร่าง
+            </button>
           </div>
           <div class="flex items-center gap-2">
             <button id="btnOver10kFlow" onclick="openWizardModal()" class="hidden px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-semibold rounded-xl text-xs transition shadow flex items-center gap-1.5">
