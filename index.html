@@ -1150,7 +1150,43 @@
       </div>
     </div>
   </div>
+    <!-- DRAFT LIST MODAL (ตรวจรับ & ใบวางบิล) -->
+    <div id="draftListModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[95] flex items-center justify-center p-4 no-print">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="p-4 bg-slate-800 text-white flex justify-between items-center shrink-0">
+          <h3 class="font-bold text-sm md:text-base flex items-center gap-2">
+            <i class="fa-solid fa-folder-open text-amber-300"></i> รายการร่างตรวจรับ & ใบวางบิล (บน Google Sheets)
+          </h3>
+          <button type="button" onclick="closeDraftListModal()" class="text-slate-300 hover:text-white">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
 
+        <div class="p-4 overflow-y-auto flex-1">
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-xs md:text-sm text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b">
+                  <th class="py-2.5 px-3">ชื่อร่าง / รายละเอียด</th>
+                  <th class="py-2.5 px-3">รอบเดือน</th>
+                  <th class="py-2.5 px-3">อัปเดตล่าสุด</th>
+                  <th class="py-2.5 px-3 text-center w-36">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="draftListTableBody" class="divide-y divide-slate-100 bg-white">
+                <tr><td colspan="4" class="text-center py-6 text-slate-400">กำลังโหลดรายการร่าง...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-50 border-t flex justify-end shrink-0">
+          <button type="button" onclick="closeDraftListModal()" class="px-4 py-1.5 bg-slate-600 hover:bg-slate-700 text-white font-semibold rounded-xl text-xs transition">
+            ปิดหน้าต่าง
+          </button>
+        </div>
+      </div>
+    </div>
   <script>
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyLXu-xwMeHXpph1lRfisAas9ijKWc8QscAanWCpkLikQzsI-SZmQT-jRYh_Byi1q7TgA/exec";
 
