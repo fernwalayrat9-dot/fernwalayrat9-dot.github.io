@@ -2490,6 +2490,195 @@
         alert("เกิดข้อผิดพลาดในการสร้างไฟล์ Word: " + err.message);
       }
     }
+    let activeDraftId = null;
+    let cachedDraftsList = [];
+
+    function collectCompareDraftPayload() {
+      return {
+        deptFilter: document.getElementById('adminDeptFilter')?.value || 'ALL',
+        monthFilter: document.getElementById('adminMonthFilter')?.value || 'ALL',
+        docNo: document.getElementById('docNoInput')?.value || '',
+        docDate: document.getElementById('docDateText')?.value || '',
+        billInfo: document.getElementById('billDocInfo')?.value || '',
+        accountCode: document.getElementById('inputAccountCode')?.value || '',
+        costCenter: document.getElementById('inputCostCenter')?.value || '',
+        signName1: document.getElementById('inputSignName1')?.value || '',
+        signPos1: document.getElementById('inputSignPos1')?.value || '',
+        signName2: document.getElementById('inputSignName2')?.value || '',
+        signPos2: document.getElementById('inputSignPos2')?.value || '',
+        signName3: document.getElementById('inputSignName3')?.value || '',
+        signPos3: document.getElementById('inputSignPos3')?.value || '',
+        vatType: document.getElementById('vatTypeSelect')?.value || 'included',
+        compareItemsList: compareItemsList || []
+      };
+    }
+
+    async function saveCompareDraftToSheet() {
+      if (!compareItemsList || compareItemsList.length === 0) {
+        alert("ไม่พบข้อมูลรายการตรวจรับสำหรับบันทึกร่าง");
+        return;
+      }
+
+      const deptVal = document.getElementById('adminDeptFilter')?.value || 'ALL';
+      const monthVal = document.getElementById('adminMonthFilter')?.value || 'ALL';
+      const defaultName = `${monthVal !== 'ALL' ? monthVal : 'ทุกรอบเดือน'} - ${deptVal !== 'ALL' ? deptVal : 'ทุกแผนก'}`;
+
+      const enteredName = prompt("ตั้งชื่อร่างสำหรับบันทึกบน Google Sheets:", defaultName);
+      if (enteredName === null) return;
+
+      const draftName = enteredName.trim() || defaultName;
+      const draftId = activeDraftId || ("DRAFT-" + Date.now());
+
+      if (typeof showLoading === "function") showLoading("กำลังบันทึกร่างลง Google Sheets...");
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveDraft',
+            draftId: draftId,
+            draftName: draftName,
+            department: deptVal,
+            round: monthVal,
+            payload: collectCompareDraftPayload()
+          })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          activeDraftId = data.draftId || draftId;
+          alert("บันทึกร่างลง Google Sheets เรียบร้อยแล้ว สามารถกลับมาเปิดทำต่อได้ทุกเมื่อ");
+        } else {
+          alert("บันทึกร่างไม่สำเร็จ: " + (data.message || ""));
+        }
+      } catch (err) {
+        alert("เกิดข้อผิดพลาดในการบันทึกร่าง: " + err.message);
+      } finally {
+        if (typeof hideLoading === "function") hideLoading();
+      }
+    }
+
+    function closeDraftListModal() {
+      document.getElementById('draftListModal')?.classList.add('hidden');
+    }
+
+    async function openDraftListModal() {
+      const modal = document.getElementById('draftListModal');
+      const tbody = document.getElementById('draftListTableBody');
+      if (!modal || !tbody) return;
+
+      modal.classList.remove('hidden');
+      tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400">กำลังโหลดรายการร่างจาก Google Sheets...</td></tr>`;
+
+      try {
+        const res = await fetch(`${GAS_WEB_APP_URL}?action=getDrafts`);
+        const data = await res.json();
+        if (data.status !== "success") {
+          tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-rose-500">โหลดรายการร่างไม่สำเร็จ: ${data.message || ""}</td></tr>`;
+          return;
+        }
+
+        cachedDraftsList = Array.isArray(data.data) ? data.data : [];
+        renderDraftListTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-rose-500">เกิดข้อผิดพลาดในการดึงข้อมูลร่าง: ${err.message}</td></tr>`;
+      }
+    }
+
+    function renderDraftListTable() {
+      const tbody = document.getElementById('draftListTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      if (!cachedDraftsList || cachedDraftsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-slate-400">ยังไม่มีร่างที่บันทึกไว้บน Google Sheets</td></tr>`;
+        return;
+      }
+
+      cachedDraftsList.forEach((draft, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50";
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${draft.draftName || '-'}</td>
+          <td class="py-2.5 px-3 text-xs text-purple-700 font-medium">${draft.round || '-'}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-500">${draft.updatedAt || '-'}</td>
+          <td class="py-2.5 px-3 text-center whitespace-nowrap">
+            <button type="button" onclick="loadDraftByIndex(${idx})" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold mr-1">
+              เปิดทำต่อ
+            </button>
+            <button type="button" onclick="deleteDraftById('${draft.draftId}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-semibold">
+              ลบ
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function loadDraftByIndex(index) {
+      const draft = cachedDraftsList[index];
+      if (!draft || !draft.payload) return;
+      const p = draft.payload;
+
+      activeDraftId = draft.draftId;
+
+      if (p.deptFilter && document.getElementById('adminDeptFilter')) {
+        document.getElementById('adminDeptFilter').value = p.deptFilter;
+      }
+      if (p.monthFilter && document.getElementById('adminMonthFilter')) {
+        const mSelect = document.getElementById('adminMonthFilter');
+        const exists = Array.from(mSelect.options).some(opt => opt.value === p.monthFilter);
+        if (!exists && p.monthFilter !== 'ALL') {
+          const opt = document.createElement('option');
+          opt.value = p.monthFilter;
+          opt.textContent = p.monthFilter;
+          mSelect.appendChild(opt);
+        }
+        mSelect.value = p.monthFilter;
+      }
+
+      if (document.getElementById('docNoInput')) document.getElementById('docNoInput').value = p.docNo || '';
+      if (document.getElementById('docDateText')) document.getElementById('docDateText').value = p.docDate || '';
+      if (document.getElementById('billDocInfo')) document.getElementById('billDocInfo').value = p.billInfo || '';
+      if (document.getElementById('inputAccountCode')) document.getElementById('inputAccountCode').value = p.accountCode || '';
+      if (document.getElementById('inputCostCenter')) document.getElementById('inputCostCenter').value = p.costCenter || '';
+      if (document.getElementById('inputSignName1')) document.getElementById('inputSignName1').value = p.signName1 || '';
+      if (document.getElementById('inputSignPos1')) document.getElementById('inputSignPos1').value = p.signPos1 || '';
+      if (document.getElementById('inputSignName2')) document.getElementById('inputSignName2').value = p.signName2 || '';
+      if (document.getElementById('inputSignPos2')) document.getElementById('inputSignPos2').value = p.signPos2 || '';
+      if (document.getElementById('inputSignName3')) document.getElementById('inputSignName3').value = p.signName3 || '';
+      if (document.getElementById('inputSignPos3')) document.getElementById('inputSignPos3').value = p.signPos3 || '';
+      if (document.getElementById('vatTypeSelect')) document.getElementById('vatTypeSelect').value = p.vatType || 'included';
+
+      compareItemsList = Array.isArray(p.compareItemsList) ? p.compareItemsList : [];
+      closeDraftListModal();
+      document.getElementById('compareModal')?.classList.remove('hidden');
+      renderCompareTable();
+      alert(`โหลดร่าง "${draft.draftName}" เรียบร้อยแล้ว`);
+    }
+
+    async function deleteDraftById(draftId) {
+      if (!confirm("ต้องการลบร่างนี้ใช่หรือไม่?")) return;
+      if (typeof showLoading === "function") showLoading("กำลังลบร่าง...");
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'deleteDraft', draftId: draftId })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          if (activeDraftId === draftId) activeDraftId = null;
+          cachedDraftsList = cachedDraftsList.filter(d => String(d.draftId) !== String(draftId));
+          renderDraftListTable();
+        } else {
+          alert("ลบร่างไม่สำเร็จ: " + (data.message || ""));
+        }
+      } catch (err) {
+        alert("เกิดข้อผิดพลาดในการลบร่าง: " + err.message);
+      } finally {
+        if (typeof hideLoading === "function") hideLoading();
+      }
+    }
   </script>
 </body>
 </html>
