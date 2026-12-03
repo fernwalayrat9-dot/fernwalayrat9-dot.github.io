@@ -578,9 +578,11 @@
             <option value="แผนกปฏิบัติการและบำรุงรักษาระบบไฟฟ้า (ผปบ.)">แผนกปฏิบัติการและบำรุงรักษาระบบไฟฟ้า (ผปบ.)</option>
           </select>
         </div>
-        <div>
+       <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">ประจำรอบเดือน <span class="text-rose-500">*</span></label>
-          <input type="text" id="orderMonth" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-100 text-slate-600 font-medium cursor-not-allowed text-sm" readonly>
+          <select id="orderMonth" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-600 outline-none text-sm bg-white font-medium text-slate-700">
+            <option value="">-- กำลังโหลดรอบเดือน --</option>
+          </select>
         </div>
       </div>
     </div>
@@ -1208,11 +1210,41 @@
     }
 
     function setAutoCurrentMonth() {
-      const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+      const thaiMonths = [
+        "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+        "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+      ];
+
       const now = new Date();
-      const formattedText = `ประจำเดือน ${thaiMonths[now.getMonth()]} ${now.getFullYear()}`;
-      const monthInput = document.getElementById('orderMonth');
-      if (monthInput) monthInput.value = formattedText;
+      const currentMonthIdx = now.getMonth(); // เดือนปัจจุบัน (0 = ม.ค., 11 = ธ.ค.)
+      const currentYear = now.getFullYear();  // ปี ค.ศ. ปัจจุบัน
+
+      // ค่าเริ่มต้นให้ตรงกับรูปแบบเดิมเป๊ะ เช่น "ประจำเดือน ธันวาคม 2026"
+      const defaultValue = `ประจำเดือน ${thaiMonths[currentMonthIdx]} ${currentYear}`;
+
+      const monthSelect = document.getElementById('orderMonth');
+      if (!monthSelect) return;
+
+      // ล้างตัวเลือกเก่าออกก่อน
+      monthSelect.innerHTML = '';
+
+      // วนลูปสร้างตัวเลือกย้อนหลัง 12 เดือน (รวมเดือนปัจจุบัน = 12 ตัวเลือก)
+      // i = 0 คือเดือนปัจจุบัน, i = 1 คือเดือนที่แล้ว, ...
+      for (let i = 0; i < 12; i++) {
+        // new Date(ปี, เดือน - i, 1) จะคำนวณข้ามปีให้เองอัตโนมัติ (เช่น ม.ค. 2026 ถอยไป 1 เดือนจะเป็น ธ.ค. 2025)
+        const targetDate = new Date(currentYear, currentMonthIdx - i, 1);
+        const mName = thaiMonths[targetDate.getMonth()];
+        const yNum = targetDate.getFullYear();
+        const label = `ประจำเดือน ${mName} ${yNum}`;
+
+        const opt = document.createElement('option');
+        opt.value = label;
+        opt.textContent = label;
+        monthSelect.appendChild(opt);
+      }
+
+      // ตั้งให้เลือกเดือนปัจจุบันเป็นค่าเริ่มต้น
+      monthSelect.value = defaultValue;
     }
 
     document.addEventListener("DOMContentLoaded", () => {
